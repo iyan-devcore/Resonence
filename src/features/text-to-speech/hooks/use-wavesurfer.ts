@@ -11,7 +11,7 @@ interface UseWaveSurferOptions {
   onError?: (error: Error) => void;
 }
 
-interface UseWaveSurferReturn {
+export interface UseWaveSurferReturn {
   containerRef: React.RefObject<HTMLDivElement | null>;
   isPlaying: boolean;
   isReady: boolean;

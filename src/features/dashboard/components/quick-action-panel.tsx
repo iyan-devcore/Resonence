@@ -1,4 +1,3 @@
-import { title } from "process";
 import { quickActions } from "../data/quick-action";
 import { QuickActionCard } from "./quick-action-card";
 
