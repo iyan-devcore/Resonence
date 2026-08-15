@@ -1,20 +1,23 @@
-"use client"
+"use client";
 
-import {createFormHook, createFormHookContexts} from "@tanstack/react-form";
+import {
+  createFormHookContexts,
+  createFormHook,
+} from "@tanstack/react-form";
 
 export const {
-    fieldContext,
-    formContext,
-    useFieldContext,
-    useFormContext,
+  fieldContext,
+  formContext,
+  useFieldContext,
+  useFormContext,
 } = createFormHookContexts();
 
 export const {
-    useAppForm,
-    useTypedAppFormContext,
+  useAppForm,
+  useTypedAppFormContext,
 } = createFormHook({
-    fieldContext,
-    formContext,
-    fieldComponents: {},
-    formComponents: {}, 
+  fieldContext,
+  formContext,
+  fieldComponents: {},
+  formComponents: {},
 });

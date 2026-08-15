@@ -1,10 +1,11 @@
-import { error } from 'console';
-import { baseProcedure, createTRPCRouter } from '../init';
-import { voicesRouter } from './voices';
+import { createTRPCRouter } from '../init';
+import { billingRouter } from './billing';
 import { generationsRouter } from './generations';
- 
-export const AppRouter = createTRPCRouter({
+import { voicesRouter } from './voices';
+export const appRouter = createTRPCRouter({
   voices: voicesRouter,
-  generations: generationsRouter
-})
-export type AppRouter = typeof AppRouter;
+  generations: generationsRouter,
+  billing: billingRouter,
+});
+// export type definition of API
+export type AppRouter = typeof appRouter;
