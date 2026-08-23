@@ -88,6 +88,7 @@ export const generationsRouter = createTRPCRouter({
         select: {
           id: true,
           name: true,
+          language: true,
           r2ObjectKey: true,
         },
       });
@@ -110,6 +111,7 @@ export const generationsRouter = createTRPCRouter({
         body: {
           prompt: input.text,
           voice_key: voice.r2ObjectKey,
+          language: voice.language,
           temperature: input.temperature,
           top_p: input.topP,
           top_k: input.topK,
