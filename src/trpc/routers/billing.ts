@@ -58,8 +58,12 @@ export const billingRouter = createTRPCRouter({
         customerId: customerState.id,
         estimatedCostCents,
       };
-    } catch {
-      // Customer doesn't exist yet in Polar
+    } catch (error) {
+      // 404: the customer doesn't exist in Polar yet (never checked out).
+      // Anything else (bad token, wrong server) would otherwise look the same.
+      if ((error as { statusCode?: number })?.statusCode !== 404) {
+        console.error("[billing.getStatus] Polar request failed", error);
+      }
       return {
         hasActiveSubscription: false,
         customerId: null,

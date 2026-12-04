@@ -1,5 +1,6 @@
 import { useCallback } from "react";
 import { useMutation } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { useTRPC } from "@/trpc/client";
 
 export function useCheckout() {
@@ -12,6 +13,9 @@ export function useCheckout() {
     mutation.mutate(undefined, {
       onSuccess: (data) => {
         window.location.href = data.checkoutUrl;
+      },
+      onError: (error) => {
+        toast.error(`Could not start checkout: ${error.message}`);
       },
     });
   }, [mutation]);

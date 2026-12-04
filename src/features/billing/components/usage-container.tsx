@@ -1,5 +1,6 @@
 import { useCallback } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -60,6 +61,9 @@ function UsageCard({
     portalMutation.mutate(undefined, {
       onSuccess: (data) => {
         window.open(data.portalUrl, "_blank");
+      },
+      onError: (error) => {
+        toast.error(`Could not open billing portal: ${error.message}`);
       },
     });
   }, [portalMutation]);
