@@ -1,7 +1,14 @@
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 
-const isPublicRoute = createRouteMatcher(["/sign-in(.*)", "/sign-up(.*)"]);
+const isPublicRoute = createRouteMatcher([
+  "/sign-in(.*)",
+  "/sign-up(.*)",
+  // Machine-to-machine endpoints: they authenticate with their own secrets
+  // (webhook HMAC signature / cron bearer token), not a Clerk session.
+  "/api/jira/webhook",
+  "/api/jira/cron",
+]);
 
 const isOrgSelectionRoute = createRouteMatcher(["/org-selection(.*)"]);
 

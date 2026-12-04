@@ -8,7 +8,8 @@
     "start": "next start",
     "postinstall": "prisma generate",
     "lint": "eslint",
-    "sync-api": "tsx scripts/sync-api.ts"
+    "sync-api": "tsx scripts/sync-api.ts",
+    "test": "tsx --test \"src/**/*.test.ts\""
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.997.0",
@@ -42,6 +43,7 @@
     "next-themes": "^0.4.6",
     "nuqs": "^2.8.8",
     "openapi-fetch": "^0.17.0",
+    "pdfkit": "^0.17.2",
     "pg": "^8.18.0",
     "radix-ui": "^1.4.3",
     "react": "19.2.3",
@@ -66,6 +68,7 @@
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
+    "@types/pdfkit": "^0.17.3",
     "@types/pg": "^8.16.0",
     "@types/react": "^19",
     "@types/react-dom": "^19",

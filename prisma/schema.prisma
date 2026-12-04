@@ -76,3 +76,306 @@ model Generation {
   @@index([orgId])
   @@index([voiceId])
 }
+
+// ---------------------------------------------------------------------------
+// Project management & Jira integration
+// ---------------------------------------------------------------------------
+
+enum ProjectStatus {
+  ACTIVE
+  ON_HOLD
+  CLOSURE_PENDING
+  CLOSED
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  IN_REVIEW
+  BLOCKED
+  DONE
+}
+
+enum TaskPriority {
+  LOWEST
+  LOW
+  MEDIUM
+  HIGH
+  HIGHEST
+}
+
+enum TaskType {
+  TASK
+  STORY
+  BUG
+  EPIC
+}
+
+/// Where a task stands relative to its Jira issue.
+enum JiraSyncStatus {
+  LOCAL_ONLY // project not linked to Jira yet
+  PENDING // local change queued for Jira
+  SYNCED
+  FAILED
+  DETACHED // issue was deleted in Jira; no further pushes
+}
+
+enum JiraSyncJobOperation {
+  CREATE
+  UPDATE
+}
+
+enum JiraSyncJobStatus {
+  PENDING
+  PROCESSING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+}
+
+enum JiraSyncDirection {
+  OUTBOUND
+  INBOUND
+  SYSTEM
+}
+
+enum JiraLogLevel {
+  INFO
+  WARN
+  ERROR
+}
+
+enum ReportType {
+  DAILY
+  WEEKLY
+}
+
+enum ApprovalRole {
+  PROJECT_MANAGER
+  CLIENT
+}
+
+enum ApprovalDecision {
+  APPROVED
+  REJECTED
+}
+
+model Project {
+  id String @id @default(cuid())
+
+  orgId String
+
+  name        String
+  code        String?
+  description String?
+  objectives  String?
+  clientName  String?
+  managerName String?
+  startDate   DateTime
+  endDate     DateTime
+  status      ProjectStatus @default(ACTIVE)
+
+  // Jira link (one Jira project maps to exactly one app project)
+  jiraProjectKey          String?   @unique
+  jiraProjectId           String?
+  jiraProjectName         String?
+  jiraLastReconciledAt    DateTime?
+  jiraLastFullReconcileAt DateTime?
+
+  // Closure
+  finalOutcome       String?
+  lessonsLearned     String?
+  closureRequestedAt DateTime?
+  closedAt           DateTime?
+  closedByUserId     String?
+  closureSnapshot    Json?
+
+  tasks     Task[]
+  reports   ProjectReport[]
+  approvals ProjectApproval[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([orgId])
+}
+
+model Employee {
+  id String @id @default(cuid())
+
+  orgId String
+
+  name          String
+  email         String?
+  designation   String?
+  clerkUserId   String?
+  jiraAccountId String?
+  active        Boolean @default(true)
+
+  tasks Task[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([orgId, jiraAccountId])
+  @@unique([orgId, email])
+  @@index([orgId])
+}
+
+model Task {
+  id String @id @default(cuid())
+
+  orgId String
+
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  title       String
+  description String?
+  status      TaskStatus   @default(TODO)
+  priority    TaskPriority @default(MEDIUM)
+  type        TaskType     @default(TASK)
+
+  assigneeId String?
+  assignee   Employee? @relation(fields: [assigneeId], references: [id], onDelete: SetNull)
+
+  dueDate     DateTime? // date only, stored as 00:00 UTC
+  startedAt   DateTime?
+  completedAt DateTime?
+
+  // Jira linkage & sync bookkeeping
+  jiraIssueId    String?        @unique
+  jiraIssueKey   String?        @unique
+  jiraStatusName String?
+  jiraUpdatedAt  DateTime? // Jira's `updated` timestamp as last seen by us
+  lastSyncedAt   DateTime?
+  localUpdatedAt DateTime       @default(now()) // last edit made in this app
+  dirtyFields    String[]       @default([]) // fields edited locally, not yet pushed
+  syncVersion    Int            @default(0)
+  syncStatus     JiraSyncStatus @default(LOCAL_ONLY)
+  syncError      String?
+
+  syncJobs JiraSyncJob[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([orgId])
+  @@index([projectId, status])
+  @@index([assigneeId])
+  @@index([dueDate])
+}
+
+/// Outbox of pending pushes to Jira. Retries with exponential backoff.
+model JiraSyncJob {
+  id String @id @default(cuid())
+
+  orgId String
+
+  taskId String
+  task   Task   @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  operation   JiraSyncJobOperation
+  status      JiraSyncJobStatus    @default(PENDING)
+  /// Set to the task id while PENDING so a task never has two queued jobs.
+  dedupeKey   String?              @unique
+  attempts    Int                  @default(0)
+  maxAttempts Int                  @default(6)
+  nextRunAt   DateTime             @default(now())
+  lockedUntil DateTime?
+  lastError   String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, nextRunAt])
+  @@index([taskId])
+}
+
+model JiraSyncLog {
+  id String @id @default(cuid())
+
+  orgId        String?
+  projectId    String?
+  taskId       String?
+  jiraIssueKey String?
+
+  direction  JiraSyncDirection
+  action     String
+  level      JiraLogLevel      @default(INFO)
+  message    String
+  details    Json?
+  durationMs Int?
+
+  createdAt DateTime @default(now())
+
+  @@index([orgId, createdAt])
+  @@index([projectId, createdAt])
+  @@index([jiraIssueKey])
+}
+
+/// Webhook deliveries already seen (idempotency on Jira retries).
+model JiraWebhookEvent {
+  id String @id @default(cuid())
+
+  deliveryId   String    @unique
+  webhookEvent String
+  issueKey     String?
+  status       String
+  error        String?
+  receivedAt   DateTime  @default(now())
+  processedAt  DateTime?
+
+  @@index([receivedAt])
+}
+
+model ProjectReport {
+  id String @id @default(cuid())
+
+  orgId String
+
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  type        ReportType
+  periodStart DateTime
+  periodEnd   DateTime
+  data        Json
+  generatedBy String // "system" or a Clerk user id
+
+  generatedAt DateTime @default(now())
+
+  @@unique([projectId, type, periodStart])
+  @@index([orgId])
+}
+
+model ProjectApproval {
+  id String @id @default(cuid())
+
+  orgId String
+
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  role             ApprovalRole
+  decision         ApprovalDecision
+  approverName     String
+  approverEmail    String?
+  approverTitle    String?
+  comments         String?
+  recordedByUserId String
+  recordedByName   String?
+
+  decidedAt DateTime @default(now())
+
+  @@unique([projectId, role])
+  @@index([orgId])
+}
+
+/// Cross-instance lease so only one server runs the scheduled sync at a time.
+model SchedulerLock {
+  name        String    @id
+  lockedUntil DateTime?
+  lastRunAt   DateTime?
+  lastResult  Json?
+}

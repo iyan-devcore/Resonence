@@ -31,6 +31,7 @@ import {
   Volume2,
   Settings,
   Headphones,
+  FolderKanban,
 } from "lucide-react";
 import Link from "next/link";
 import { UsageContainer } from "@/features/billing/components/usage-container";
@@ -120,6 +121,11 @@ export function DashboardSidebar() {
       title: "Voice cloning",
       icon: Volume2,
       onClick: () => setVoiceDialogOpen(true),
+    },
+    {
+      title: "Projects",
+      url: "/projects",
+      icon: FolderKanban,
     },
   ];
 
